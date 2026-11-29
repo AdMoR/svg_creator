@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Rubric from "@/components/Rubric";
 import Examples from "@/components/Examples";
 import { description, judgePairs, rubric } from "@/lib/data";
@@ -22,6 +23,7 @@ export default function Page() {
           Qwen3.5-0.8B reads a text description and writes an SVG. A small judge checks the drawing against a
           checklist. The share of boxes ticked is the reward used for reinforcement learning (GRPO).
         </p>
+        <p><Link href="/exploration/">See what we explored, with pictures →</Link></p>
       </header>
 
       {/* 1. Workflow */}
