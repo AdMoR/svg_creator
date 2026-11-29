@@ -1,0 +1,45 @@
+[project]
+name = "svg-drawer"
+version = "0.1.0"
+description = "Text-to-SVG with GRPO: seeds, teacher annotation, judge, policy"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "mlflow==3.18.*",
+  "openai",
+  "anthropic",
+  "pydantic>=2",
+  "typer",
+  "pyyaml",
+  "pandas",
+  "pyarrow",
+  "datasets",
+  "huggingface_hub",
+  "resvg-py",
+  "cairosvg",
+  "pillow",
+  "imagehash",
+  "lxml",
+  "numpy",
+  "transformers",
+  "sentence-transformers",
+  "tabulate",
+]
+
+[project.optional-dependencies]
+# Heavy GPU stack: install with `uv sync --extra gpu` (P1b, P4, P5, P6).
+gpu = ["torch==2.14.*", "torchvision==0.29.0", "peft", "trl", "accelerate", "flash-linear-attention"]
+vllm = ["vllm==0.34.0"]
+dev = ["pytest"]
+
+[project.scripts]
+svgd = "svg_drawer.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/svg_drawer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

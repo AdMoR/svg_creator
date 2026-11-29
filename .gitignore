@@ -6,3 +6,10 @@ data/
 .venv/
 *.gguf
 mlruns/
+*.pyc
+__pycache__/
+.pytest_cache/
+checkpoints/
+*.safetensors
+ColorSVG-100K/
+ColorSVG-100K.zip
