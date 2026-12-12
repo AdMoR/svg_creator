@@ -13,3 +13,4 @@ checkpoints/
 *.safetensors
 ColorSVG-100K/
 ColorSVG-100K.zip
+ruler/env.sh
