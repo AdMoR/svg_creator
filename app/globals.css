@@ -122,3 +122,17 @@ figure { margin: 0; min-width: 0; }
 .verdicts { display: grid; gap: 12px; } .verdict { border-radius: 10px; padding: 12px 16px; border: 1px solid var(--line); background: var(--card); }
 .verdict.good { border-left: 5px solid var(--ok); } .verdict.bad { border-left: 5px solid var(--ko); } .verdict.mixed { border-left: 5px solid #e0a526; }
 .dtree { font-size: 13px; line-height: 1.45; margin: 0; padding: 0; list-style: none; } .dtree li { margin: 2px 0; }
+
+/* home story: favourites grid and preferred-drawing grid */
+.favs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
+.favs figure { margin: 0; padding: 8px; }
+.favs img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 6px; display: block; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.prow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.prow figure { margin: 0; border: 2px solid transparent; border-radius: 8px; padding: 4px; }
+.prow figure.best { border-color: #2f9e44; }
+.prow img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 6px; display: block; }
+.prow figcaption { margin-top: 2px; }
+.badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; min-height: 18px; }
+.badge { color: #fff; font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 99px; }
+@media (max-width: 800px) { .favs { grid-template-columns: repeat(3, 1fr); } .pgrid { grid-template-columns: 1fr; } }

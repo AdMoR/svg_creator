@@ -15,7 +15,7 @@ import torch  # noqa: E402
 from svg_drawer.dataset.mix.series import load_series  # noqa: E402
 from svg_drawer.judge.experiment.gate import load_gate  # noqa: E402
 from svg_drawer.judge.experiment.model import Judge, ModelConfig  # noqa: E402
-from svg_drawer.judge.loop_metrics import m1_description_auc, m2_null_ladder, m3_policy_agreement, other_descriptions  # noqa: E402
+from svg_drawer.judge.loop_metrics import m1_description_auc, m2_null_ladder, m3_all, other_descriptions  # noqa: E402
 
 OUT = ROOT / "data/judge_loop/initial"
 
@@ -38,7 +38,7 @@ def main():
             own = [ld[max(ld)] for ld in ladders]
             other = [P(s.images[-1], test[j].rubric) for s, js in zip(test, others) for j in js]
             p08 = [P(g.image, g.rubric) for g in gate]
-        r = {"m1_description_auc": m1_description_auc(own, other), **m2_null_ladder(ladders), **m3_policy_agreement(p08, [g.p27 for g in gate]),
+        r = {"m1_description_auc": m1_description_auc(own, other), **m2_null_ladder(ladders), **m3_all([g.prompt_id for g in gate], p08, [g.p27 for g in gate]),
              "gate_mean_p08": sum(p08) / len(p08), "seconds": round(time.time() - t0)}
         (out / f"{name}.json").write_text(json.dumps({"metrics": r, "ladders": [{"pid": s.pid, "p": {str(k): v for k, v in d.items()}} for s, d in zip(test, ladders)],
                                                       "other": other, "gate": [{"name": g.name, "p27": g.p27, "p08": p} for g, p in zip(gate, p08)]}))

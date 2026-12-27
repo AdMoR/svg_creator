@@ -1,4 +1,4 @@
-"""Initial loop-metric results: figure for the log (ruler/figures/loop_initial.png) and site data with thumbnails (lib/judgeloop.json).
+"""Initial loop-metric results: figure for the log (ruler/figures/loop_initial.png) and site data with thumbnails (data/judge_loop/initial/site_extra.json, read by build_site_story.py).
 Reads data/judge_loop/initial/ (scripts/judge/eval_loop_metrics.py)."""
 import base64
 import io
@@ -47,20 +47,23 @@ def main():
     rows = {json.loads(l)["name"]: json.loads(l) for l in open(GATE_DIR / "rows.jsonl")}
     pol = [{"name": n, "why": "27B top" if n in top27 else "judge favourite", "instruction": rows[n]["instruction"], "img": thumb((GATE_DIR / f"{n}.png").read_bytes(), 150),
             "p27": gate[n], "p08": {j: p08[j][n] for j in JUDGES}} for n in top27 + fav]
-    site = {"judges": [{"id": j, "label": LABEL[j], "color": COL[j], **S[j]} for j in JUDGES], "ladders": ladders, "policy": pol,
+    GROUP = lambda n: "main" if n in JUDGES else "loss grid (500 series, 2 epochs)" if n.startswith("lg_") else "earlier ladder runs"
+    allj = sorted(({"id": n, "group": GROUP(n), "passes": bool(r["m1_description_auc"] >= .9 and r["m2_order"] >= .9), **{k: v for k, v in r.items() if not isinstance(v, (dict,))}}
+                   for n, r in S.items()), key=lambda r: -r["m3a_within_prompt"])
+    site = {"judges": [{"id": j, "label": LABEL[j], "color": COL[j], **S[j]} for j in JUDGES], "all_judges": allj, "ladders": ladders, "policy": pol,
             "gate_stats": {"n": len(gate), "mean_p27": float(np.mean(list(gate.values()))), "share_below_05": float(np.mean([v < .05 for v in gate.values()])),
                            "n_ge_05": int(sum(v >= .5 for v in gate.values()))},
             "scatter": {j: [[round(gate[n], 4), round(p08[j][n], 4)] for n in gate] for j in JUDGES}}
-    (ROOT / "lib/judgeloop.json").write_text(json.dumps(site))
+    (ROOT / "data/judge_loop/initial/site_extra.json").write_text(json.dumps(site))
 
     # ---- figure
     fig = plt.figure(figsize=(16, 14.5), dpi=110); gs = fig.add_gridspec(3, 4, height_ratios=[1, 1.15, 1.25], hspace=.85, wspace=.3)
     for k, (key, title, ci, line) in enumerate([("m1_description_auc", "M1 description AUC (hard)", "m1_ci", .9), ("m2_order", "M2 null-ladder order (hard)", "m2_order_ci", .9),
-                                                 ("m3_spearman", "M3 Spearman p08 vs p27 (objective)", "m3_spearman_ci", None), ("m3_pearson", "M3 Pearson p08 vs p27", "m3_pearson_ci", None)]):
+                                                 ("m3a_within_prompt", "M3a within-prompt agreement (objective)", "m3a_ci", .5), ("m3b_best_of_n_gain", "M3b best-of-4 gain", "m3b_ci", None)]):
         ax = fig.add_subplot(gs[0, k]); v = [S[j][key] for j in JUDGES]; lo = [S[j][ci][0] for j in JUDGES]; hi = [S[j][ci][1] for j in JUDGES]
         ax.bar(range(4), v, color=[COL[j] for j in JUDGES], width=.6, yerr=[np.subtract(v, lo), np.subtract(hi, v)], capsize=3, ecolor=MUTED)
         for i, x in enumerate(v): ax.text(i, x + .02, f"{x:.2f}", ha="center", fontsize=8, color=INK)
-        if line: ax.axhline(line, color=MUTED, ls="--", lw=1); ax.text(-.4, line - .06, "bar .90", fontsize=6.5, color=MUTED)
+        if line: ax.axhline(line, color=MUTED, ls="--", lw=1); ax.text(-.4, line - .06, "bar .90" if line > .5 else "chance .5", fontsize=6.5, color=MUTED)
         ax.set_xticks(range(4)); ax.set_xticklabels([j.replace("_", "\n") for j in JUDGES], fontsize=7.5); ax.set_ylim(min(0, min(lo) - .05), 1.08)
         ax.set_title(title, fontsize=9, color=INK, loc="left");
         for s in ("top", "right"): ax.spines[s].set_visible(False)
@@ -80,7 +83,7 @@ def main():
     for k, j in enumerate(JUDGES):
         ax = fig.add_subplot(gs[2, k]); xy = np.array(site["scatter"][j]); ax.scatter(xy[:, 0], xy[:, 1], s=9, color=COL[j], alpha=.55, edgecolor="none")
         ax.set_xlim(-.02, 1); ax.set_ylim(-.02, 1.02); ax.set_xlabel("p27 (27B)", fontsize=8); ax.set_ylabel("p08 (judge)", fontsize=8) if k == 0 else None
-        ax.set_title(f"{LABEL[j]}\nSpearman {S[j]['m3_spearman']:.2f}, Pearson {S[j]['m3_pearson']:.2f}", fontsize=8.5, loc="left", color=INK)
+        ax.set_title(f"{LABEL[j]}\nM3a {S[j]['m3a_within_prompt']:.2f} · global Spearman {S[j]['m3_spearman']:.2f} (diag.)", fontsize=8.5, loc="left", color=INK)
         for s in ("top", "right"): ax.spines[s].set_visible(False)
     fig.suptitle(f"Initial results on the new metrics: legacy test (78 paper ladders) and generation 0 policy drawings ({len(gate)} coarse_v1 drawings, 86% with p27 < .05)",
                  fontsize=11, color=INK, x=.02, ha="left", fontweight="bold")

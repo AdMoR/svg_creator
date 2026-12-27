@@ -4,8 +4,11 @@ M1  description AUC   natural drawing under its own description vs under other s
 M2  null ladder       the "positive edited to null" ladder (level 0 = primitive form ... +P = finished natural drawing):
                         order  = share of level pairs (i < j) with P(i) < P(j)                      hard requirement (pairwise constraints)
                         ends   = P(null) and P(positive); preferred 0 / 1, but 0.4 / 0.6 is acceptable  loose, reported
-M3  policy agreement  Spearman (and Pearson) of the judge P(yes) (p08) vs the 27B P(yes) (p27) on drawings of the current policy generation.
-                      The loop objective; p27 is only ever used here and for thresholded pair labels, never as a regression target.
+M3a within-prompt    among pairs of drawings of the same prompt that the 27B clearly separates (|p27 a - p27 b| >= MIN_GAP), the share the judge
+    agreement         orders the same way. The loop objective: GRPO normalises rewards within a prompt's group, so only this ranking matters.
+M3b best-of-n gain    27B score of the judge's pick in each prompt's group, scaled so a random pick = 0 and the 27B's own pick = 1. Reported.
+M3  global agreement  Spearman / Pearson of p08 vs p27 over all drawings: diagnostic only (dominated by the many drawings with p27 ~ 0).
+p27 is only used for these metrics and for thresholded pair labels (accepted / rejected), never as a regression target.
 """
 from __future__ import annotations
 
@@ -48,3 +51,37 @@ def other_descriptions(rubrics: list[dict], k: int, seed: int = 0) -> list[list[
     """For each rubric, k indices of other rubrics (fixed seed) whose description is used as the mismatched one."""
     rng = random.Random(seed); n = len(rubrics)
     return [rng.sample([j for j in range(n) if j != i], min(k, n - 1)) for i in range(n)]
+
+
+MIN_GAP = .1
+
+
+def _groups(prompt_ids, p08, p27):
+    from collections import defaultdict
+    g = defaultdict(list)
+    for k, a, b in zip(prompt_ids, p08, p27): g[k].append((float(a), float(b)))
+    return list(g.values())
+
+
+def m3a_within_prompt(groups: list[list[tuple]], min_gap: float = MIN_GAP) -> dict:
+    """groups: per prompt, [(p08, p27), ...]."""
+    ok = [(x1 - x2) * (y1 - y2) > 0 for g in groups for i, (x1, y1) in enumerate(g) for (x2, y2) in g[i + 1:] if abs(y1 - y2) >= min_gap]
+    return {"m3a_within_prompt": float(np.mean(ok)) if ok else float("nan"), "m3a_pairs": len(ok)}
+
+
+def m3b_best_of_n(groups: list[list[tuple]]) -> dict:
+    G = [g for g in groups if len(g) >= 2]
+    pick = np.mean([max(g)[1] for g in G]); rnd = np.mean([np.mean([y for _, y in g]) for g in G]); orc = np.mean([max(y for _, y in g) for g in G])
+    return {"m3b_best_of_n_gain": float((pick - rnd) / (orc - rnd)) if orc > rnd else float("nan"), "m3b_p27_judge_pick": float(pick),
+            "m3b_p27_random": float(rnd), "m3b_p27_oracle": float(orc)}
+
+
+def m3_all(prompt_ids, p08, p27, min_gap: float = MIN_GAP, n_boot: int = 1000, seed: int = 0) -> dict:
+    """M3a, M3b, global M3, with 95% bootstrap intervals over prompts for M3a / M3b."""
+    G = _groups(prompt_ids, p08, p27); rng = np.random.default_rng(seed)
+    r = {**m3a_within_prompt(G, min_gap), **m3b_best_of_n(G), **m3_policy_agreement(p08, p27)}
+    A, B = [], []
+    for _ in range(n_boot):
+        S = [G[i] for i in rng.integers(0, len(G), len(G))]; A.append(m3a_within_prompt(S, min_gap)["m3a_within_prompt"]); B.append(m3b_best_of_n(S)["m3b_best_of_n_gain"])
+    ci = lambda x: [round(float(np.nanpercentile(x, 2.5)), 3), round(float(np.nanpercentile(x, 97.5)), 3)]
+    return {**r, "m3a_ci": ci(A), "m3b_ci": ci(B), "m3_prompts": len(G)}
