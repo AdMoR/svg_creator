@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TabNav } from "@/components/TabNav";
 import { Bars, Gallery, Grid, Probes, Tree } from "@/components/Exploration";
 import data from "@/lib/exploration.json";
 
@@ -29,6 +30,7 @@ export default function Page() {
           Every score is the share of rubric items passed, <strong>judged by models, with no human labels</strong>.
           Compare numbers inside one section only: judges, rubrics and test sets change between sections.
         </p>
+        <TabNav current="exploration" />
         <nav className="toc">
           <a href="#icons">1. Simple icons</a><a href="#judge">2. The judge</a><a href="#rubrics">3. Harder drawings</a>
           <a href="#sampling">4. Sampling</a><a href="#next">5. Next</a>

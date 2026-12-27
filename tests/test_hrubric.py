@@ -1,7 +1,7 @@
 import math
 
-from svg_drawer.hrubric.schema import normalise, prune, valid_final
-from svg_drawer.hrubric.score import credited, hier_score, judge_hier
+from svg_drawer.judge.hrubric.schema import normalise, prune, valid_final
+from svg_drawer.judge.hrubric.score import credited, hier_score, judge_hier
 
 
 def test_child_without_parent_gets_no_credit():

@@ -1,0 +1,11 @@
+# Example grid: each run = reference config + a few overrides.
+# python -m svg_drawer.judge.experiment.grid configs/judge/grids/example_loss_balance.yaml [--dry] [--only control rank_normalized]
+base: ../reference.yaml
+prefix: lb_
+overrides: [experiment=svg_drawer/judge_loss_balance]
+runs:
+  control: []
+  rank_normalized: [losses.listwise_rank.normalize=true]
+  no_positive_floor: [losses.positive_floor.weight=0, losses.calibration.include_finished=true]
+  half_noise: [data.keep_noise=0.5]
+  color_invariance: [losses.color_invariance.weight=1]

@@ -29,7 +29,7 @@ for f in ("Qwen3.8-27B-UD-IQ4_XS.gguf", "mmproj-F16.gguf"):               # judg
 print("downloaded to", d)
 PY
 echo "== 5/6 paper rubric dataset (hangyuran/RULER, ~103 MB) -> data/ruler/paper_{train,eval}.jsonl"
-uv run python scripts/ruler_import_paper.py
+uv run python scripts/dataset/0_sources/ruler_import_paper.py
 echo "== 6/6 env file"
 cat > "$ROOT/ruler/env.sh" <<ENV
 export LLAMA_SERVER="$LLAMA_DIR/build/bin/llama-server"

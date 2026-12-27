@@ -9,7 +9,7 @@ prompt ──► policy (Qwen3.5-0.8B, LoRA) ──8 rollouts──► SVG ─�
 ```
 
 * **Rubrics are not generated here.** The paper released them: HF dataset `hangyuran/RULER` (19,531 icon + 11,206 illustration prompts, each with a
-  6-item weighted rubric). `scripts/ruler_import_paper.py` converts it to `data/ruler/paper_train.jsonl` (30,537) and `paper_eval.jsonl` (200 held-out).
+  6-item weighted rubric). `scripts/dataset/0_sources/ruler_import_paper.py` converts it to `data/ruler/paper_train.jsonl` (30,537) and `paper_eval.jsonl` (200 held-out).
 * **No SFT.** The policy starts from the base `Qwen/Qwen3.5-0.8B`.
 * **Judge** = `unsloth/Qwen3.8-27B-GGUF` UD-IQ4_XS + fp16 vision projector, served by llama.cpp on port 8098 (about 15.3 GB on GPU), many parallel slots.
   The judge sees the instruction, the render and the rubric (no SVG code) and writes a short reason before each score.
@@ -23,10 +23,10 @@ SMOKE_ONLY=1 bash ruler/run_train.sh     # starts the judge, scores a few SVGs, 
 RUN=pilot STEPS=30 bash ruler/run_train.sh        # pilot: read the three things below before the long run
 RUN=ruler_v1 STEPS=200 bash ruler/run_train.sh    # main run (auto-resumes after a crash; LoRA merged into data/ruler/ruler_v1/final_merged at the end)
 RUN=ruler_v1 bash ruler/run_eval.sh               # held-out: base vs trained, 200 prompts x 2 samples, same judge
-uv run python scripts/ruler_paper_check.py 12     # optional: judge sanity check on the paper's reference SVGs (needs the judge server)
+uv run python scripts/dataset/0_sources/ruler_paper_check.py 12     # optional: judge sanity check on the paper's reference SVGs (needs the judge server)
 ```
 Options (env): `STEPS`, `PPS` prompts per step (default 16), `GROUP` rollouts per prompt (8), `FULL_FT=1` full fine-tuning instead of LoRA (lr capped at 1e-6),
-`EXTRA="--lr 2e-6 --max-completion 4096 ..."` (see `scripts/ruler_train.py --help`), `PAR` / `SLOT_CTX` for the judge server (default 16 slots of 4096 tokens).
+`EXTRA="--lr 2e-6 --max-completion 4096 ..."` (see `scripts/generative_svg/ruler_train.py --help`), `PAR` / `SLOT_CTX` for the judge server (default 16 slots of 4096 tokens).
 
 ## What to read in the pilot (30 steps)
 Everything is under `data/ruler/<RUN>/` and `data/ruler/<RUN>.log`; MLflow metrics go to `data/ruler/mlflow.db` (`mlflow ui --backend-store-uri sqlite:///data/ruler/mlflow.db`).
@@ -49,7 +49,7 @@ Look at the PNGs in `stepNNNN/` (best, middle and worst rollouts with their item
 ## Status of the tests (read before trusting timings)
 * Judge client and the 27B model: tested on an RTX 4080 (16 GB) with 2 slots, about 5-6 s per judgment. On the paper's reference SVGs the judge gives
   0.78 against their own rubric, 0.27 against another prompt's rubric and 0.02 for a plain circle (`ruler_paper_check.py`).
-* Training, LoRA merge and held-out evaluation: tested for 2 steps on the 4080 with a **mock judge** (`scripts/ruler_mock_judge.py`) and the paper's prompts.
+* Training, LoRA merge and held-out evaluation: tested for 2 steps on the 4080 with a **mock judge** (`scripts/generative_svg/ruler_mock_judge.py`) and the paper's prompts.
 * **Not tested on the A100, and not tested with the real judge and the trainer sharing one GPU.** Budget: judge about 15.3 GB plus KV for the slots, policy vLLM share 0.15 (about 6 GB), LoRA training about 8-10 GB.
 
 ## Troubleshooting
@@ -60,4 +60,4 @@ Look at the PNGs in `stepNNNN/` (best, middle and worst rollouts with their item
 
 ## Files
 `ruler/setup_a100.sh`, `ruler/judge_server.sh`, `ruler/run_train.sh`, `ruler/run_eval.sh` · `scripts/ruler_{import_paper,train,merge,eval,smoke,paper_check,mock_judge,make_rubrics}.py`
-· `src/svg_drawer/rl/{ruler_judge,train_grpo_ruler,rollout2}.py`. `ruler_make_rubrics.py` (DeepSeek batch, needs `OPENROUTER_API_KEY`) is optional: it writes rubrics for our own caption prompts.
+· `src/svg_drawer/generative_svg/rl/{ruler_judge,train_grpo_ruler,rollout2}.py`. `ruler_make_rubrics.py` (DeepSeek batch, needs `OPENROUTER_API_KEY`) is optional: it writes rubrics for our own caption prompts.

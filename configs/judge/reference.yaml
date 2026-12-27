@@ -1,0 +1,53 @@
+# Reference judge experiment = best run of the loss-balance grid (x3_w_adj, data/ruler/lossgrid), expressed in the framework's names.
+# Run:  python -m svg_drawer.judge.experiment.run configs/judge/reference.yaml [key=value ...]
+name: reference
+experiment: svg_drawer/judge_experiments
+output_root: data/judge_runs
+seed: 0
+
+model:
+  base: Qwen/Qwen3.5-0.8B
+  lora_rank: 64
+  lora_dropout: 0.05
+  image_size: 1000
+  criterion: 1                 # concept readability
+
+data:
+  n_train: 500
+  val_per_stratum: {policy_pair: 300, hard_negative: 100, ladder_only: 100}   # fixed held-out set, same for every run
+  extra: null                  # legacy mode: n_train series from the natural pool with colorsvg_fraction
+  n_test: 0                    # all 78 test series
+  colorsvg_fraction: 0.75
+  min_positive_levels: 3
+  hard_negatives: true
+  keep_hard_negative: 1.0      # probability of keeping each image kind in a training series
+  keep_wrong_subject: 1.0
+  keep_noise: 1.0
+  keep_primitive: 1.0
+  keep_part: 1.0
+  targets: {primitive: 0.10, finished: 0.90, negative_cap: 0.15}
+
+optim:
+  lr: 3.0e-5
+  weight_decay: 0.01
+  grad_accum: 4
+  warmup_steps: 10
+  min_lr_ratio: 0.1
+  ema: 0.98
+  max_epochs: 2
+
+eval:
+  every_epochs: 1.0
+  early_stopping: null         # e.g. {monitor: val/loss/total, mode: min, patience: 2}
+  keep: last                   # the grid kept the last epoch
+
+losses:                        # weight 0 = off. Weights reproduce listwise7 (w_rank 2 -> listwise_rank 2 and hard_negative_rank 2 * w_hard 1)
+  listwise_rank:      {weight: 2.0}
+  hard_negative_rank: {weight: 2.0}
+  calibration:        {weight: 1.0, tolerance: 0.05, include_finished: false, hard_negative_weight: 0.5}
+  positive_floor:     {weight: 4.0, min_score: 0.8}
+  negative_margin:    {weight: 3.0, margin: 0.3}
+  score_range:        {weight: 1.0, min_range: 0.7}
+  adjacent_level_gap: {weight: 1.0, gap: 0.03}
+  wrong_instruction:  {weight: 1.0, cap: 0.15}
+  color_invariance:   {weight: 0.0}

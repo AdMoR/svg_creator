@@ -88,8 +88,8 @@ uv sync --python 3.12 --extra dev --extra gpu --extra vllm
 .venv/bin/python -m pytest                        # CPU tests
 svgd mlflow init                                  # experiments, prompt registry, label schemas
 svgd seeds build --n-candidates 1200 --run-id v1  # seed SVGs (CPU)
-scripts/serve_teacher.sh                          # teacher on :8081 (needs a free GPU)
-python scripts/p0_smoke.py --p1-run v1            # smoke test + throughput
+scripts/generative_svg/serve_teacher.sh                          # teacher on :8081 (needs a free GPU)
+python scripts/generative_svg/p0_smoke.py --p1-run v1            # smoke test + throughput
 svgd annotate --run v1 --limit 50                 # annotation pilot
 svgd review create G2 --batch pilot --n 50        # human review session
 ```

@@ -2,13 +2,13 @@ import random
 
 import pytest
 
-from svg_drawer.judge_data.svg_mutate import mutate
-from svg_drawer.rl.rewards import extract_svg, reward, reward_batch
-from svg_drawer.seeds.filter import blank_check, structural_check
-from svg_drawer.seeds.normalize import normalize_svg, seed_id
-from svg_drawer.seeds.render import Renderer, render_png
-from svg_drawer.seeds.split import cluster_hashes, split_by_cluster
-from svg_drawer.teacher.schemas import Annotation, annotation_json_schema
+from svg_drawer.judge.data.svg_mutate import mutate
+from svg_drawer.generative_svg.rl.rewards import extract_svg, reward, reward_batch
+from svg_drawer.common.seeds.filter import blank_check, structural_check
+from svg_drawer.common.seeds.normalize import normalize_svg, seed_id
+from svg_drawer.common.seeds.render import Renderer, render_png
+from svg_drawer.common.seeds.split import cluster_hashes, split_by_cluster
+from svg_drawer.generative_svg.teacher.schemas import Annotation, annotation_json_schema
 
 DUCK = ('<?xml version="1.0"?><!-- c --><svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
         'viewBox="0 0 100.04 100"><metadata>x</metadata><rect y="60" width="100" height="40" fill="#aaddff"/>'
@@ -105,7 +105,7 @@ def test_text_penalty():
 
 
 def test_weighted_reward():
-    from svg_drawer.rl.rewards import item_weight, reward
+    from svg_drawer.generative_svg.rl.rewards import item_weight, reward
     assert [item_weight(c) for c in ("shape", "count", "color", "background", "weird")] == [3.0, 2.0, 1.0, 0.5, 1.0]
     yes_first = lambda png, stmts: [1.0] + [0.0] * (len(stmts) - 1)
     rub = ["id item", "structure item", "bg item"]

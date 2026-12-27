@@ -1,0 +1,23 @@
+# Data-mix grid. Common reference: base = 100 % of the policy_pair train series (6,679). Every run trains on the base plus extra strata whose size is a
+# share of the base volume: hn = hard_negative (25,960 available = 3.9x base), lo = ladder_only (6,360 = 0.95x base).
+# Each stratum is read in one fixed order, so a run with a smaller share uses a strict subset of the series of a larger one; validation (300 / 100 / 100
+# per stratum) and the gate are identical for every run. Run names encode the extras in % of base: hn050_lo025 = +50 % hard_negative, +25 % ladder_only.
+# Budget: 1 epoch of each run's own train set (larger mixes also train longer); set optim.max_series=6679 in `overrides` for equal compute instead.
+# python -m svg_drawer.judge.experiment.grid configs/judge/grids/data_mix.yaml [--dry] [--only hn000_lo000 hn050_lo000]
+base: ../policy_contrast.yaml
+prefix: mix_
+overrides: [experiment=svg_drawer/judge_data_mix, optim.max_epochs=1, eval.every_epochs=0.5]
+runs:
+  # set 0: base only
+  hn000_lo000: ["data.extra={}"]
+  # set 1: + hard_negative only (policy-style negatives against human positives)
+  hn025_lo000: ["data.extra={hard_negative: 0.25}"]
+  hn050_lo000: ["data.extra={hard_negative: 0.5}"]
+  hn100_lo000: ["data.extra={hard_negative: 1.0}"]
+  hn200_lo000: ["data.extra={hard_negative: 2.0}"]
+  # set 2: + ladder_only only (no hard negative: ladder terms only)
+  hn000_lo025: ["data.extra={ladder_only: 0.25}"]
+  hn000_lo050: ["data.extra={ladder_only: 0.5}"]
+  # set 3: both, at the same total (+50 % / +100 %) as set 1 runs
+  hn025_lo025: ["data.extra={hard_negative: 0.25, ladder_only: 0.25}"]
+  hn050_lo050: ["data.extra={hard_negative: 0.5, ladder_only: 0.5}"]

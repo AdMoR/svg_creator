@@ -1,0 +1,33 @@
+# Policy-contrast judge: the main signal is "same prompt, same policy style: the drawing 27B accepted beats the one it rejected".
+# The hand-built ladders stay only as a light regularizer (pairwise between level groups, ties inside a group);
+# losses that enforce invented numbers (score_range, negative_margin, adjacent gaps) are off, calibration is small.
+# Run:  python -m svg_drawer.judge.experiment.run configs/judge/policy_contrast.yaml [key=value ...]
+inherit: reference.yaml
+name: policy_contrast
+
+data:
+  # base = every policy_pair train series (6,679); extras are a share of the base volume (available: hard_negative 25,960 = 3.9x, ladder_only 6,360 = 0.95x)
+  base_fraction: 1.0
+  extra: {hard_negative: 0.5, ladder_only: 0.25}
+  policy_positives_per_series: 1 # accepted policy drawings scored per series per pass
+
+losses:
+  style_matched_contrast: {weight: 2.0}
+  hard_negative_rank:     {weight: 1.0}
+  level_pair_rank:        {weight: 0.3, order_parts: true, wrong_subject_below_noise: true}
+  listwise_rank:          {weight: 0.0}
+  calibration:            {weight: 0.25, tolerance: 0.05, include_finished: false, hard_negative_weight: 0.5}
+  positive_floor:         {weight: 1.0, min_score: 0.8}
+  wrong_instruction:      {weight: 1.0, cap: 0.15}
+  negative_margin:        {weight: 0.0}
+  score_range:            {weight: 0.0}
+  adjacent_level_gap:     {weight: 0.0}
+  color_invariance:       {weight: 0.0}
+
+eval:
+  selection:                     # drops the terms that only check invented numbers (margin, range) and the circular hard_negative_accuracy
+    - {metric: val/pair_accuracy, transform: identity}
+    - {metric: val/policy_pair_accuracy, transform: identity}
+    - {metric: gate_select/spearman_vs_27b, transform: clip0}
+    - {metric: gate_select/false_accept_rate, transform: one_minus_5x}
+    - {metric: gate_select/auc_vs_27b, transform: gini}
